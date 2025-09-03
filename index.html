@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Clash Royale</title>
+  <style>
+    body {
+      background: #4c9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      background: #7ec850;
+      border: 4px solid #222;
+    }
+    #ui {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 18px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="800" height="400"></canvas>
+  <div id="ui">
+    <button id="playKnight">Play Knight (3 Elixir)</button>
+    <span id="elixirText">Elixir: 5</span>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // Game variables
+    let elixir = 5;
+    let lastElixirTime = Date.now();
+    let troops = [];
+    let towers = [
+      {x:50,y:200,hp:300,team:"player"},
+      {x:750,y:200,hp:300,team:"ai"}
+    ];
+
+    class Troop {
+      constructor(x,y,team) {
+        this.x = x;
+        this.y = y;
+        this.hp = 150;
+        this.team = team;
+        this.speed = team==="player" ? 1 : -1;
+      }
+      update() {
+        // Find enemy tower
+        let enemy = towers.find(t=>t.team!==this.team);
+        if (!enemy) return;
+        let dx = enemy.x - this.x;
+        if (Math.abs(dx)<30) {
+          // Attack
+          if (Date.now()%60===0) enemy.hp -= 10;
+        } else {
+          this.x += this.speed;
+        }
+      }
+      draw() {
+        ctx.fillStyle = this.team==="player"?"blue":"red";
+        ctx.fillRect(this.x-10,this.y-20,20,40);
+        // hp bar
+        ctx.fillStyle="green";
+        ctx.fillRect(this.x-15,this.y-30,this.hp/3,5);
+      }
+    }
+
+    function drawTower(t) {
+      ctx.fillStyle = t.team==="player"?"blue":"red";
+      ctx.fillRect(t.x-20,t.y-40,40,80);
+      ctx.fillStyle="green";
+      ctx.fillRect(t.x-25,t.y-50,t.hp/3,5);
+    }
+
+    // Elixir regen
+    function updateElixir() {
+      if (Date.now()-lastElixirTime>1000) {
+        elixir = Math.min(10,elixir+1);
+        lastElixirTime=Date.now();
+        document.getElementById("elixirText").innerText="Elixir: "+elixir;
+      }
+    }
+
+    // Game loop
+    function loop() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      updateElixir();
+
+      // Update & draw troops
+      troops.forEach(t=>t.update());
+      troops.forEach(t=>t.draw());
+
+      // Draw towers
+      towers.forEach(drawTower);
+
+      // Check game over
+      towers.forEach(t=>{
+        if (t.hp<=0) {
+          ctx.fillStyle="black";
+          ctx.font="40px Arial";
+          ctx.fillText(t.team==="player"?"You Lose!":"You Win!",300,200);
+        }
+      });
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    // Card button
+    document.getElementById("playKnight").onclick=()=>{
+      if (elixir>=3) {
+        elixir-=3;
+        troops.push(new Troop(100,200,"player"));
+        document.getElementById("elixirText").innerText="Elixir: "+elixir;
+      }
+    };
+
+    // Simple AI
+    setInterval(()=>{
+      troops.push(new Troop(700,200,"ai"));
+    },5000);
+  </script>
+</body>
+</html>
